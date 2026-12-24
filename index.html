@@ -86,6 +86,9 @@ h1 .yr{display:block;font-size:.62em;letter-spacing:.12em;color:var(--blush)}
 .gift .bow{--bx:-50%}
 .gift:hover:not(.open) .bow{transform:translate(-50%,-6px)}
 .gift.shake{animation:shake .6s linear}
+.gift.locked{filter:saturate(.75) brightness(.82)}
+.gift.locked::after{content:"🔒";position:absolute;left:0;right:0;bottom:16%;text-align:center;font-size:clamp(1.1rem,5vw,1.6rem);line-height:1}
+.hint .clock{display:block;font-size:1.5rem;font-weight:800;color:var(--gold);letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .gift.open{animation:none;cursor:default}
 .gift.open .lid{transform:translate(-30%,-90%) rotate(-28deg);opacity:.85}
 .gift.open .bow{transform:translate(-110%,-260%) rotate(-28deg);opacity:.85}
@@ -102,6 +105,12 @@ h1 .yr{display:block;font-size:.62em;letter-spacing:.12em;color:var(--blush)}
 .btn.ghost{background:transparent;color:var(--blush);box-shadow:inset 0 0 0 2px var(--blush)}
 .btn.ghost:active{transform:none;box-shadow:inset 0 0 0 2px var(--blush)}
 .btn[hidden]{display:none}
+
+/* surprise photo: appears once every box is open */
+.polaroid{align-self:center;margin:0;width:min(230px,70%);background:var(--card);color:var(--ink);padding:10px 10px 6px;border-radius:6px;transform:rotate(-3deg);box-shadow:0 0 0 1px rgba(255,214,107,.6),0 18px 40px rgba(0,0,0,.5),0 0 36px rgba(255,214,107,.25);animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+.polaroid[hidden]{display:none}
+.polaroid img{display:block;width:100%;aspect-ratio:286/456;object-fit:cover;border-radius:3px}
+.polaroid figcaption{text-align:center;font-weight:800;font-size:.95rem;line-height:1.7;padding:6px 2px 2px;text-wrap:balance}
 
 /* coupon wallet */
 .wallet h2{font-size:1.15rem;margin:0 0 10px;color:var(--gold)}
@@ -127,8 +136,6 @@ h1 .yr{display:block;font-size:.62em;letter-spacing:.12em;color:var(--blush)}
 .wish p.small{font-size:.95rem;font-weight:400;color:var(--blush)}
 .letter .sign{text-align:right;color:var(--gold);font-weight:800}
 footer{text-align:center;color:var(--blush);font-size:.95rem}
-footer .credit{display:block;font-size:.72rem;opacity:.65;margin-top:6px}
-footer .credit a{color:inherit}
 .music{position:fixed;right:14px;bottom:14px;z-index:4;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;font-size:1.4rem;line-height:1;background:var(--card);color:var(--ink);box-shadow:0 0 0 3px var(--blush),0 8px 20px rgba(0,0,0,.4)}
 .music:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .music.on{animation:beat 1.2s ease-in-out infinite}
@@ -178,6 +185,11 @@ footer .credit a{color:inherit}
     <button class="btn ghost" id="reset" type="button">Reset ↺</button>
   </div>
 
+  <figure class="polaroid" id="photo" hidden>
+    <img src="photo.jpg" alt="မိန်းမရဲ့ ဓာတ်ပုံ" width="286" height="456">
+    <figcaption>ကိုယ့်ဘဝထဲက အလှဆုံးလက်ဆောင် 💝</figcaption>
+  </figure>
+
   <section class="wallet" aria-label="ရထားတဲ့ ကူပွန်များ">
     <h2>မိန်းမ ရထားတဲ့ ကူပွန်တွေ</h2>
     <p class="empty" id="empty">အခုထိ ဘာမှ မဖွင့်ရသေးဘူး။ ကိုယ့်နှလုံးသားထဲက တစ်ခုခုကို ရွေးလိုက်ပါ။</p>
@@ -189,9 +201,10 @@ footer .credit a{color:inherit}
     <p>နှင်းတွေကျတဲ့ ဒီညမှာ ကိုယ့်အတွက် တောင်းတဲ့ဆုကတော့ တစ်ခုတည်းပါ။ နောက်ခရစ္စမတ်တိုင်းမှာလည်း မိန်းမလက်ကို ဒီလိုပဲ ကိုင်ထားခွင့်ရဖို့။</p>
     <p class="sign">မိန်းမကို အမြဲချစ်တဲ့သူ 💗</p>
   </section>
-  <footer>ကူပွန်တိုင်း သက်တမ်းမကုန်ပါ။ ကိုယ့်အချစ်လိုပဲ တစ်သက်လုံး သုံးလို့ရတယ် 🎄<span class="credit">Music: “Jingle Bells Calm” by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), CC BY 4.0</span></footer>
+  <footer>ကူပွန်တိုင်း သက်တမ်းမကုန်ပါ။ ကိုယ့်အချစ်လိုပဲ တစ်သက်လုံး သုံးလို့ရတယ် 🎄</footer>
 </main>
 
+<!-- Music: "Jingle Bells Calm" by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0 -->
 <audio id="bgm" src="music.mp3" loop preload="auto"></audio>
 <button class="music" id="music" type="button" aria-pressed="false" aria-label="သီချင်း ဖွင့်/ပိတ်">🔇</button>
 
@@ -249,7 +262,7 @@ function renderShelf(){
   const shelf = $("shelf"); shelf.innerHTML = "";
   state.boxes.forEach((gid, i) => {
     const b = document.createElement("button");
-    b.className = "gift" + (gid ? " open" : "");
+    b.className = "gift" + (gid ? " open" : locked() ? " locked" : "");
     b.style.setProperty("--c1", WRAPS[i][0]); b.style.setProperty("--c2", WRAPS[i][1]);
     b.setAttribute("aria-label", gid ? "ဖွင့်ပြီးသား ဘူး: " + gift(gid).t : "လက်ဆောင်ဘူး " + (i + 1) + " ကို ဖွင့်မယ်");
     b.innerHTML = '<span class="prize">' + (gid ? gift(gid).e : "") + '</span><span class="box"></span><span class="lid"></span><span class="bow"></span>';
@@ -259,7 +272,28 @@ function renderShelf(){
   const left = state.boxes.filter(x => !x).length;
   $("hint").textContent = left === BOXES ? "ဘူးတိုင်းထဲမှာ ကိုယ့်အချစ် တစ်စိတ်စီ ပါတယ် 💗"
     : left ? "ဖွင့်စရာ " + toMy(left) + " ဘူး ကျန်သေးတယ်" : "သုံးခုလုံး မိန်းမအတွက်ပဲ 💗";
+  if(locked()) showCountdown();
+  $("photo").hidden = left !== 0; // the real gift shows once all three are open
   $("rewrap").hidden = true; // only three gifts: nothing new to wrap
+}
+
+// ---- the boxes stay locked until Christmas Day on the device's own clock; add ?preview to the address to try them early ----
+const OPEN_AT = new Date(2026, 11, 25).getTime();
+const PREVIEW = new URLSearchParams(location.search).has("preview");
+function locked(){ return !PREVIEW && Date.now() < OPEN_AT; }
+function showCountdown(){
+  const t = Math.max(0, Math.ceil((OPEN_AT - Date.now()) / 1000));
+  const p = n => toMy(String(n).padStart(2, "0"));
+  const hint = $("hint"); hint.setAttribute("aria-live", "off"); hint.textContent = "🔒 ခရစ္စမတ်နေ့ ရောက်မှ ဖွင့်လို့ရမယ်နော်";
+  const c = document.createElement("span"); c.className = "clock";
+  c.textContent = p(Math.floor(t / 3600)) + " : " + p(Math.floor(t / 60) % 60) + " : " + p(t % 60);
+  hint.appendChild(c);
+}
+if(locked()){
+  const timer = setInterval(() => {
+    if(locked()) return showCountdown();
+    clearInterval(timer); $("hint").setAttribute("aria-live", "polite"); renderShelf(); burst(innerWidth / 2, innerHeight / 3, 120); // midnight: unlock with confetti
+  }, 1000);
 }
 function toMy(n){ return String(n).replace(/\d/g, d => "၀၁၂၃၄၅၆၇၈၉"[d]); }
 
@@ -281,6 +315,7 @@ const FINE = "ဒီကူပွန်ကို ပြလိုက်ရုံ�
 let busy = false;
 function openBox(i, el){
   if(busy || state.boxes[i]) return;
+  if(locked()){ el.classList.add("shake"); setTimeout(() => el.classList.remove("shake"), 600); return; } // not yet: just a wiggle
   busy = true;
   const g = pickRandom(i);
   el.classList.add("shake");
