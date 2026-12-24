@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>မိန်းမအတွက် ခရစ္စမတ်လက်ဆောင်</title>
+<meta name="claude:search" content="A Christmas gift page in Burmese with three wrapped gift boxes. Tapping a box shakes it open and reveals a random love coupon such as a hundred kisses, none of which cost money, one box always holds a Christmas wish, and a short love letter sits at the bottom. Opened coupons collect below and can be marked as used. Night sky, falling snow, pink and gold, playful animations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Noto+Sans+Myanmar:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one night-sky stage, title on top, a 3x2 shelf of gift boxes, coupon wallet below. Single theme by choice. */
+:root{
+  color-scheme: dark;
+  --night:#1b1033;
+  --night-2:#3a1a4f;
+  --snow:#fff6fb;
+  --berry:#ff5c8a;
+  --blush:#ffc2d6;
+  --gold:#ffd66b;
+  --mint:#8fe3c8;
+  --card:#fffafc;
+  --ink:#4a1f3d;
+  --font-display:"Mountains of Christmas","Noto Sans Myanmar",cursive;
+  --font-body:"Noto Sans Myanmar","Padauk","Myanmar Text",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100vh;
+  background:radial-gradient(120% 80% at 50% 0%,var(--night-2),var(--night) 70%);
+  color:var(--snow);
+  font-family:var(--font-body);
+  line-height:1.9;
+  overflow-x:hidden;
+}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:430px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:28px}
+
+header{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+h1{
+  font-family:var(--font-display);font-size:clamp(2.4rem,9vw,4rem);line-height:1.15;margin:0;
+  color:var(--gold);text-shadow:0 0 24px rgba(255,214,107,.45);text-wrap:balance;
+  animation:glow 3s ease-in-out infinite;
+}
+h1 .yr{display:block;font-size:.62em;letter-spacing:.12em;color:var(--blush)}
+.to{font-size:1.25rem;font-weight:800;color:var(--blush);margin:0}
+.to .beat{display:inline-block;animation:beat 1.2s ease-in-out infinite}
+.lead{margin:0;max-width:34em;color:var(--snow);opacity:.9}
+.lights{display:flex;gap:14px;justify-content:center;margin-bottom:4px}
+.lights i{width:12px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:twinkle 1.4s infinite alternate}
+.lights i:nth-child(3n+1){background:var(--berry);box-shadow:0 0 12px var(--berry)}
+.lights i:nth-child(3n+2){background:var(--gold);box-shadow:0 0 12px var(--gold);animation-delay:.4s}
+.lights i:nth-child(3n){background:var(--mint);box-shadow:0 0 12px var(--mint);animation-delay:.8s}
+
+/* gift shelf */
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px 0 0}
+.gift{
+  position:relative;aspect-ratio:1/1;border:0;background:none;padding:0;cursor:pointer;
+  font:inherit;color:inherit;animation:bob 3s ease-in-out infinite;
+  -webkit-tap-highlight-color:transparent;
+}
+.gift:nth-child(2n){animation-delay:-1s}
+.gift:nth-child(3n){animation-delay:-2s}
+.gift:focus-visible{outline:3px solid var(--gold);outline-offset:8px;border-radius:14px}
+.gift .box{
+  position:absolute;left:10%;right:10%;bottom:0;height:62%;border-radius:8px 8px 12px 12px;
+  background:var(--c1);box-shadow:inset -10px 0 0 rgba(0,0,0,.12),0 10px 22px rgba(0,0,0,.35);
+}
+.gift .box::before,.gift .lid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:16%;transform:translateX(-50%);background:var(--c2)}
+.gift .lid{
+  position:absolute;left:4%;right:4%;bottom:58%;height:20%;border-radius:8px;background:var(--c1);
+  filter:brightness(1.12);box-shadow:0 4px 0 rgba(0,0,0,.15);
+  transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .7s;transform-origin:20% 100%;
+}
+.gift .bow{position:absolute;left:50%;bottom:76%;width:44%;height:20%;transform:translateX(-50%);transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .7s}
+.gift .bow::before,.gift .bow::after{
+  content:"";position:absolute;bottom:0;width:50%;height:100%;border:6px solid var(--c2);border-radius:50% 50% 0 50%;
+}
+.gift .bow::before{left:0;transform:rotate(-20deg)}
+.gift .bow::after{right:0;transform:scaleX(-1) rotate(-20deg)}
+.gift .prize{
+  position:absolute;left:0;right:0;bottom:44%;text-align:center;font-size:clamp(1.8rem,8vw,3rem);line-height:1;
+  opacity:0;transform:translateY(30px) scale(.4);transition:transform .6s .25s cubic-bezier(.2,1.6,.4,1),opacity .4s .25s;
+}
+.gift:hover:not(.open) .lid,.gift:hover:not(.open) .bow{transform:translateY(-6px) translateX(var(--bx,0))}
+.gift .bow{--bx:-50%}
+.gift:hover:not(.open) .bow{transform:translate(-50%,-6px)}
+.gift.shake{animation:shake .6s linear}
+.gift.open{animation:none;cursor:default}
+.gift.open .lid{transform:translate(-30%,-90%) rotate(-28deg);opacity:.85}
+.gift.open .bow{transform:translate(-110%,-260%) rotate(-28deg);opacity:.85}
+.gift.open .prize{opacity:1;transform:none}
+
+.hint{text-align:center;margin:0;color:var(--blush);font-weight:600}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.btn{
+  font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 22px;cursor:pointer;
+  background:var(--berry);color:#fff;box-shadow:0 6px 0 #c2305f;transition:transform .1s,box-shadow .1s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c2305f}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--blush);box-shadow:inset 0 0 0 2px var(--blush)}
+.btn.ghost:active{transform:none;box-shadow:inset 0 0 0 2px var(--blush)}
+.btn[hidden]{display:none}
+
+/* coupon wallet */
+.wallet h2{font-size:1.15rem;margin:0 0 10px;color:var(--gold)}
+.wallet .empty{margin:0;padding:14px 16px;border:2px dashed rgba(255,194,214,.45);border-radius:14px;color:var(--blush)}
+.coupons{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:12px}
+.coupon{
+  display:flex;gap:10px;align-items:center;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;
+  border-left:8px dotted var(--berry);animation:pop .5s cubic-bezier(.2,1.6,.4,1);
+}
+.coupon .e{font-size:1.8rem;line-height:1}
+.coupon .t{flex:1;font-weight:800;line-height:1.6;min-width:0}
+.coupon button{font:inherit;font-size:.8rem;font-weight:800;border:0;border-radius:999px;padding:2px 12px;background:var(--berry);color:#fff;cursor:pointer;white-space:nowrap}
+.coupon button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.coupon.used{opacity:.55}
+.coupon.used .t{text-decoration:line-through}
+.coupon.used button{background:#b9a5b3}
+
+.letter{background:rgba(255,194,214,.1);border:1px solid rgba(255,194,214,.35);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.letter p{margin:0}
+.wish{text-align:center;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(160deg,rgba(255,214,107,.18),rgba(255,92,138,.14));box-shadow:inset 0 0 0 1px rgba(255,214,107,.5),0 0 28px rgba(255,214,107,.18)}
+.wish h2{margin:0;font-size:1rem;color:var(--gold)}
+.wish p{margin:0;font-size:1.2rem;font-weight:800;text-wrap:balance}
+.wish p.small{font-size:.95rem;font-weight:400;color:var(--blush)}
+.letter .sign{text-align:right;color:var(--gold);font-weight:800}
+footer{text-align:center;color:var(--blush);font-size:.95rem}
+footer .credit{display:block;font-size:.72rem;opacity:.65;margin-top:6px}
+footer .credit a{color:inherit}
+.music{position:fixed;right:14px;bottom:14px;z-index:4;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;font-size:1.4rem;line-height:1;background:var(--card);color:var(--ink);box-shadow:0 0 0 3px var(--blush),0 8px 20px rgba(0,0,0,.4)}
+.music:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.music.on{animation:beat 1.2s ease-in-out infinite}
+
+/* reveal dialog */
+.veil{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(20,8,36,.72);backdrop-filter:blur(3px)}
+.veil.show{display:flex}
+.ticket{
+  width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:22px;padding:26px 22px 22px;text-align:center;
+  display:flex;flex-direction:column;gap:8px;align-items:center;
+  box-shadow:0 0 0 6px var(--blush),0 24px 60px rgba(0,0,0,.5);animation:pop .55s cubic-bezier(.2,1.6,.4,1);
+}
+.ticket .big{font-size:4.2rem;line-height:1.1;animation:beat 1.2s ease-in-out infinite}
+.ticket .label{margin:0;font-size:.85rem;font-weight:800;color:var(--berry);letter-spacing:.04em}
+.ticket h3{margin:0;font-size:1.5rem;line-height:1.6;text-wrap:balance}
+.ticket p{margin:0}
+.ticket .fine{font-size:.82rem;opacity:.7}
+
+@keyframes glow{50%{text-shadow:0 0 40px rgba(255,214,107,.85)}}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.25)}60%{transform:scale(.95)}}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes shake{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg)}30%{transform:rotate(9deg)}45%{transform:rotate(-7deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-3deg) scale(1.06)}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>Merry Christmas <span class="yr">2026</span></h1>
+    <p class="to">မိန်းမအတွက် <span class="beat">💖</span></p>
+    <p class="lead">ကိုယ့်ဘဝထဲ ရောက်လာတဲ့ အလှဆုံးလက်ဆောင်က မိန်းမပါ။ ဒီညအတွက် ကိုယ့်နှလုံးသားကို ဘူးလေးတွေထဲ ထည့်ပေးထားတယ်။</p>
+  </header>
+
+  <section aria-label="လက်ဆောင်ဘူးများ">
+    <div class="shelf" id="shelf"></div>
+  </section>
+
+  <p class="hint" id="hint" aria-live="polite"></p>
+  <div class="actions">
+    <button class="btn" id="rewrap" hidden>လက်ဆောင်အသစ်တွေ ထပ်ထုပ်ပေး 🎁</button>
+    <button class="btn ghost" id="reset" type="button">Reset ↺</button>
+  </div>
+
+  <section class="wallet" aria-label="ရထားတဲ့ ကူပွန်များ">
+    <h2>မိန်းမ ရထားတဲ့ ကူပွန်တွေ</h2>
+    <p class="empty" id="empty">အခုထိ ဘာမှ မဖွင့်ရသေးဘူး။ ကိုယ့်နှလုံးသားထဲက တစ်ခုခုကို ရွေးလိုက်ပါ။</p>
+    <ul class="coupons" id="coupons"></ul>
+  </section>
+
+  <section class="letter" aria-label="ချစ်စာ">
+    <p>မိန်းမရေ၊</p>
+    <p>နှင်းတွေကျတဲ့ ဒီညမှာ ကိုယ့်အတွက် တောင်းတဲ့ဆုကတော့ တစ်ခုတည်းပါ။ နောက်ခရစ္စမတ်တိုင်းမှာလည်း မိန်းမလက်ကို ဒီလိုပဲ ကိုင်ထားခွင့်ရဖို့။</p>
+    <p class="sign">မိန်းမကို အမြဲချစ်တဲ့သူ 💗</p>
+  </section>
+  <footer>ကူပွန်တိုင်း သက်တမ်းမကုန်ပါ။ ကိုယ့်အချစ်လိုပဲ တစ်သက်လုံး သုံးလို့ရတယ် 🎄<span class="credit">Music: “Jingle Bells Calm” by Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>), CC BY 4.0</span></footer>
+</main>
+
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+<button class="music" id="music" type="button" aria-pressed="false" aria-label="သီချင်း ဖွင့်/ပိတ်">🔇</button>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="ticket">
+    <div class="big" id="tEmoji"></div>
+    <p class="label">နှလုံးသားထဲက လက်ဆောင်</p>
+    <h3 id="tTitle"></h3>
+    <p id="tNote"></p>
+    <p class="fine" id="tFine">ဒီကူပွန်ကို ပြလိုက်ရုံနဲ့ အချိန်မရွေး ရမယ်</p>
+    <button class="btn" id="keep">နှလုံးသားထဲ သိမ်းထားမယ် 💝</button>
+  </div>
+</div>
+
+<script>
+// ---- gifts: everything here is free ----
+const GIFTS = [
+  {id:"kiss100", e:"😘", t:"အာဘွား ၁၀၀", n:"တစ်ပွင့်ချင်းစီမှာ ချစ်တယ်ဆိုတဲ့ စကား ပါတယ်။"},
+  {id:"sleepfirst", e:"😴", t:"တစ်ည မိန်းမကို အရင်သိပ်ပြီး ကိုကို နောက်မှ အိပ်မယ်", n:"မိန်းမ အိပ်ပျော်သွားတာ သေချာမှ ကိုကို မျက်လုံးမှိတ်မယ်။"},
+  {id:"japan", e:"🌠", t:"Interview အောင်ပြီး Japan ကို မြန်မြန် သွားနိုင်ပါစေ", n:"မိန်းမ ကြိုးစားသမျှ အကုန်ပြည့်ပါစေ။ ဘယ်ကိုရောက်ရောက် ကိုယ်က အမြဲ အားပေးနေမယ်။", f:"မိန်းမအတွက် ကိုယ့်ရဲ့ ခရစ္စမတ်ဆုတောင်း"},
+];
+const WRAPS = [["#ff5c8a","#ffd66b"],["#8fe3c8","#ff5c8a"],["#ffd66b","#e2483d"],["#c9a2ff","#fff6fb"],["#e2483d","#8fe3c8"],["#ffc2d6","#c2305f"]];
+const KEY = "xmas-love-coupons-v1";
+const BOXES = 3;
+const $ = id => document.getElementById(id);
+
+// state: won = [{id, used}], boxes = [giftId|null] per box
+let state = {won:[], boxes:Array(BOXES).fill(null)};
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(saved){
+  let s = saved && saved.won ? saved : null;
+  if(!s){ try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){} }
+  if(s && Array.isArray(s.won) && Array.isArray(s.boxes)){
+    state.won = s.won.filter(w => GIFTS.some(g => g.id === w.id));
+    state.boxes = Array.from({length:BOXES}, (_, i) => GIFTS.some(g => g.id === s.boxes[i]) ? s.boxes[i] : null);
+  }
+}
+const gift = id => GIFTS.find(g => g.id === id);
+
+const MUST = "japan"; // the wish always turns up in one of the boxes, at a random position
+const FIXED = {1:"sleepfirst"}; // box 2 always holds this one
+function pickRandom(i){
+  if(FIXED[i]) return gift(FIXED[i]);
+  const have = new Set(state.won.map(w => w.id));
+  const closed = state.boxes.filter((x, j) => !x && !FIXED[j]).length;
+  if(!have.has(MUST) && Math.random() < 1 / closed) return gift(MUST);
+  let pool = GIFTS.filter(g => !have.has(g.id) && g.id !== MUST && g.id !== FIXED[1]);
+  if(!pool.length) pool = GIFTS.filter(g => !state.boxes.includes(g.id)); // all collected: allow repeats
+  if(!pool.length) pool = GIFTS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function renderShelf(){
+  const shelf = $("shelf"); shelf.innerHTML = "";
+  state.boxes.forEach((gid, i) => {
+    const b = document.createElement("button");
+    b.className = "gift" + (gid ? " open" : "");
+    b.style.setProperty("--c1", WRAPS[i][0]); b.style.setProperty("--c2", WRAPS[i][1]);
+    b.setAttribute("aria-label", gid ? "ဖွင့်ပြီးသား ဘူး: " + gift(gid).t : "လက်ဆောင်ဘူး " + (i + 1) + " ကို ဖွင့်မယ်");
+    b.innerHTML = '<span class="prize">' + (gid ? gift(gid).e : "") + '</span><span class="box"></span><span class="lid"></span><span class="bow"></span>';
+    b.addEventListener("click", () => openBox(i, b));
+    shelf.appendChild(b);
+  });
+  const left = state.boxes.filter(x => !x).length;
+  $("hint").textContent = left === BOXES ? "ဘူးတိုင်းထဲမှာ ကိုယ့်အချစ် တစ်စိတ်စီ ပါတယ် 💗"
+    : left ? "ဖွင့်စရာ " + toMy(left) + " ဘူး ကျန်သေးတယ်" : "သုံးခုလုံး မိန်းမအတွက်ပဲ 💗";
+  $("rewrap").hidden = true; // only three gifts: nothing new to wrap
+}
+function toMy(n){ return String(n).replace(/\d/g, d => "၀၁၂၃၄၅၆၇၈၉"[d]); }
+
+function renderCoupons(){
+  const ul = $("coupons"); ul.innerHTML = "";
+  $("empty").hidden = state.won.length > 0;
+  state.won.forEach((w, i) => {
+    const g = gift(w.id), li = document.createElement("li");
+    li.className = "coupon" + (w.used ? " used" : "");
+    li.innerHTML = '<span class="e"></span><span class="t"></span><button type="button"></button>';
+    li.children[0].textContent = g.e; li.children[1].textContent = g.t;
+    li.children[2].textContent = w.used ? "ပြန်သုံးမယ်" : "သုံးမယ်";
+    li.children[2].addEventListener("click", () => { state.won[i].used = !w.used; save(); renderCoupons(); if(state.won[i].used) burst(innerWidth / 2, innerHeight / 2, 30); });
+    ul.appendChild(li);
+  });
+}
+
+const FINE = "ဒီကူပွန်ကို ပြလိုက်ရုံနဲ့ အချိန်မရွေး ရမယ်";
+let busy = false;
+function openBox(i, el){
+  if(busy || state.boxes[i]) return;
+  busy = true;
+  const g = pickRandom(i);
+  el.classList.add("shake");
+  setTimeout(() => {
+    el.classList.remove("shake"); el.classList.add("open");
+    el.querySelector(".prize").textContent = g.e;
+    const r = el.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 3, 70);
+    state.boxes[i] = g.id; if(!state.won.some(w => w.id === g.id)) state.won.push({id:g.id, used:false}); save();
+    setTimeout(() => {
+      $("tEmoji").textContent = g.e; $("tTitle").textContent = g.t; $("tNote").textContent = g.n; $("tFine").textContent = g.f || FINE;
+      $("veil").classList.add("show"); $("keep").focus();
+      busy = false;
+    }, 750);
+  }, 620);
+}
+function closeTicket(){ $("veil").classList.remove("show"); renderShelf(); renderCoupons(); }
+$("keep").addEventListener("click", closeTicket);
+$("veil").addEventListener("click", e => { if(e.target === $("veil")) closeTicket(); });
+addEventListener("keydown", e => { if(e.key === "Escape" && $("veil").classList.contains("show")) closeTicket(); });
+$("rewrap").addEventListener("click", () => { state.boxes = Array(BOXES).fill(null); save(); renderShelf(); });
+
+// reset: one tap puts everything back as new
+$("reset").addEventListener("click", () => {
+  state.won = []; state.boxes = Array(BOXES).fill(null); busy = false;
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  $("veil").classList.remove("show"); renderShelf(); renderCoupons();
+  scrollTo({top:0, behavior:"smooth"});
+});
+
+// ---- background music: browsers only allow sound after a tap, so it starts on the first one ----
+const bgm = $("bgm"), mBtn = $("music");
+let wantMusic = true;
+function syncMusic(){ const on = !bgm.paused; mBtn.textContent = on ? "🎵" : "🔇"; mBtn.classList.toggle("on", on); mBtn.setAttribute("aria-pressed", on); }
+let fade = 0;
+function playMusic(){
+  if(!wantMusic || !bgm.paused) return;
+  bgm.volume = 0;
+  bgm.play().then(() => { // soft fade-in instead of a sudden start
+    clearInterval(fade);
+    fade = setInterval(() => { bgm.volume = Math.min(.45, bgm.volume + .03); if(bgm.volume >= .45) clearInterval(fade); }, 120);
+  }).catch(() => {});
+}
+bgm.addEventListener("play", syncMusic); bgm.addEventListener("pause", syncMusic);
+mBtn.addEventListener("click", e => { e.stopPropagation(); wantMusic = bgm.paused; wantMusic ? playMusic() : bgm.pause(); });
+addEventListener("pointerdown", e => { if(bgm.paused && !mBtn.contains(e.target)) playMusic(); });
+playMusic();
+
+// ---- sky: snow + heart/confetti bursts ----
+const cv = $("sky"), cx = cv.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 0, H = 0, flakes = [], sparks = [];
+function size(){
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const n = Math.round(W * H / 9000);
+  flakes = Array.from({length: Math.min(n, 160)}, () => ({x:Math.random() * W, y:Math.random() * H, r:1 + Math.random() * 2.6, v:.3 + Math.random() * .9, p:Math.random() * 6.28, heart:Math.random() < .3}));
+}
+function heart(x, y, s, col, a){
+  cx.save(); cx.translate(x, y); cx.rotate(a || 0); cx.scale(s, s); cx.fillStyle = col; cx.beginPath();
+  cx.moveTo(0, .35); cx.bezierCurveTo(-1.2, -.4, -.5, -1.1, 0, -.45); cx.bezierCurveTo(.5, -1.1, 1.2, -.4, 0, .35 + .55);
+  cx.fill(); cx.restore();
+}
+function burst(x, y, n){
+  if(calm) return;
+  const cols = ["#ff5c8a", "#ffd66b", "#8fe3c8", "#ffc2d6", "#fff6fb"];
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * 6.28, sp = 2 + Math.random() * 7;
+    sparks.push({x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 4, life:1, c:cols[i % cols.length], heart:i % 3 === 0, s:4 + Math.random() * 6, rot:Math.random() * 6.28});
+  }
+}
+function tick(){
+  cx.clearRect(0, 0, W, H);
+  for(const f of flakes){
+    if(!calm){ f.y += f.v; f.p += .01; f.x += Math.sin(f.p) * .4; if(f.y > H + 6){ f.y = -6; f.x = Math.random() * W; } }
+    if(f.heart) heart(f.x, f.y, f.r * 2.2, "rgba(255,150,185,.7)");
+    else { cx.fillStyle = "rgba(255,246,251,.85)"; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.28); cx.fill(); }
+  }
+  sparks = sparks.filter(s => s.life > 0);
+  for(const s of sparks){
+    s.x += s.vx; s.y += s.vy; s.vy += .22; s.vx *= .99; s.life -= .012; s.rot += .1;
+    cx.globalAlpha = Math.max(s.life, 0);
+    if(s.heart) heart(s.x, s.y, s.s, s.c, Math.sin(s.rot) * .5);
+    else { cx.save(); cx.translate(s.x, s.y); cx.rotate(s.rot); cx.fillStyle = s.c; cx.fillRect(-s.s / 2, -s.s / 4, s.s, s.s / 2); cx.restore(); }
+    cx.globalAlpha = 1;
+  }
+  if(!calm) requestAnimationFrame(tick);
+}
+addEventListener("resize", () => { size(); if(calm) tick(); });
+
+function start(saved){ load(saved); renderShelf(); renderCoupons(); size(); tick(); }
+window.claude?.hot?.snapshot?.(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
